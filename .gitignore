@@ -1,0 +1,7 @@
+cache/
+__pycache__/
+*.log
+output/tw/production/*
+!output/tw/production/ranking_history.csv
+.env
+.env.txt

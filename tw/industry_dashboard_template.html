@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台股產業輪動追蹤</title>
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{
+  --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --axis:#c3c2b7; --border:#e1e0d9; --hl:#eef4fc;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s7:#6250d6;
+  --up:#e34948; --down:#008300; --good:#006300; --seq0:#ffffff; --seq3:#2a78d6;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --axis:#383835; --border:#2c2c2a; --hl:#1c2a3d;
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s7:#9085e9;
+    --up:#e66767; --down:#0ca30c; --good:#0ca30c; --seq0:#1a1a19; --seq3:#3987e5;
+  }
+}
+:root[data-theme="dark"]{
+  --page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --axis:#383835; --border:#2c2c2a; --hl:#1c2a3d;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s7:#9085e9;
+  --up:#e66767; --down:#0ca30c; --good:#0ca30c; --seq0:#1a1a19; --seq3:#3987e5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.5 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif}
+.wrap{max-width:1500px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0 0 4px} h2{font-size:16px;margin:0 0 10px}
+.sub{color:var(--ink2);font-size:13px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;margin-top:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile .lab{color:var(--ink2);font-size:12px} .tile .val{font-size:22px;font-weight:600} .tile .chg{font-size:12px;color:var(--ink2)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+@media (max-width:1000px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.tbl{overflow-x:auto;max-height:820px;overflow-y:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap;text-align:right}
+th{position:sticky;top:0;background:var(--surface);color:var(--ink2);font-weight:600;cursor:pointer;z-index:1}
+td.l,th.l{text-align:left}
+tr.row{cursor:pointer} tr.row:hover{background:var(--hl)} tr.sel{background:var(--hl);outline:2px solid var(--s1);outline-offset:-2px}
+tr.top td:first-child{box-shadow:inset 3px 0 0 var(--s1)}
+.ok{color:var(--good);font-weight:600} .no{color:var(--muted)}
+.hc{display:inline-block;width:22px;height:20px;line-height:20px;text-align:center;border-radius:4px;margin-right:2px;font-size:11px;color:var(--ink)}
+.chart{width:100%;position:relative}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--ink2);margin:6px 0}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.ptitle{font-size:12px;color:var(--ink2);margin:8px 0 2px}
+.chips span{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:2px 10px;margin:2px;font-size:12px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button{background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit;font-size:12px}
+button.on{border-color:var(--s1);color:var(--s1)}
+details{color:var(--ink2);font-size:13px}
+.pos{color:var(--up)} .neg{color:var(--down)}
+.badge{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid var(--border)}
+.badge.b3{background:color-mix(in srgb, var(--s3) 18%, transparent);border-color:var(--s3);color:var(--good)}
+.badge.b2{background:color-mix(in srgb, var(--s4) 18%, transparent);border-color:var(--s4)}
+td.names{text-align:left;white-space:normal;min-width:220px;font-size:12px}
+tr.grp td{background:var(--page);color:var(--ink2);font-weight:600;text-align:left}
+.small{font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="toolbar" style="justify-content:space-between">
+    <div><h1>台股產業輪動追蹤（ALL3_EQ V1）</h1>
+      <div class="sub" id="asof"></div></div>
+    <button id="theme">切換深色/淺色</button>
+  </div>
+
+  <div class="card">
+    <h2>大盤（有產業分類的上市櫃股票）</h2>
+    <div class="tiles" id="tiles"></div>
+    <div class="ptitle">全市場上漲家數比例（%，<span style="color:var(--s1)">━ 5 日均</span>）與成交金額（億，柱狀；<span style="color:var(--s2)">━ 20 日均</span>）</div>
+    <div id="mkt" class="chart" style="height:180px"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>今日產業排名 <span class="sub">（點一列看右側圖表與下方個股；點欄位標題可排序）</span></h2>
+      <div class="chips" id="summary"></div>
+      <div class="tbl"><table id="tbl"></table></div>
+      <details style="margin-top:10px"><summary>欄位說明</summary><div id="rules"></div></details>
+    </div>
+    <div class="card">
+      <div class="toolbar" style="justify-content:space-between">
+        <h2 id="ctitle" style="margin:0"></h2>
+        <div id="ranges"></div>
+      </div>
+      <div class="sub" id="cstate"></div>
+      <div class="legend" id="pleg"></div>
+      <div id="c1" class="chart" style="height:280px"></div>
+      <div class="ptitle">相對產業等權大盤（起點=100）<span id="rsv"></span></div>
+      <div id="c2" class="chart" style="height:110px"></div>
+      <div class="ptitle">上漲家數比例（%；<span style="color:var(--s2)">━ 5 日均</span>　<span style="color:var(--muted)">━ 當日</span>）<span id="bv"></span></div>
+      <div id="c3" class="chart" style="height:110px"></div>
+      <div class="ptitle">量能：成交占比 Z60（虛線 = 0）<span id="zv"></span></div>
+      <div id="c4" class="chart" style="height:110px"></div>
+      <div class="ptitle">名次（1 = 最強；<span style="color:var(--s1)">━ 綜合</span>　<span style="color:var(--s2)">━ RS20</span>　<span style="color:var(--s3)">━ 上漲比例</span>　<span style="color:var(--s4)">━ 量能</span>；虛線 = Top4）<span id="rkv"></span></div>
+      <div id="c5" class="chart" style="height:130px"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar" style="justify-content:space-between">
+      <h2 style="margin:0">產業內是誰在漲｜個股貢獻</h2>
+      <div id="cwin"></div>
+    </div>
+    <div class="grid2" style="margin-top:8px">
+      <div>
+        <div class="ptitle">各產業期間報酬與主要貢獻股（依期間報酬排序；點一列切換）</div>
+        <div class="tbl" style="max-height:640px"><table id="cover"></table></div>
+      </div>
+      <div>
+        <div class="ptitle" id="ctitle2"></div>
+        <div class="sub" id="cinfo"></div>
+        <div class="tbl" style="max-height:640px"><table id="cdetail"></table></div>
+      </div>
+    </div>
+    <details style="margin-top:10px"><summary>計算說明</summary>
+      <p>產業報酬是等權（排名用的就是等權）：貢獻 bp = 個股報酬 ÷ 當日檔數；多日貢獻已按每日累積漲幅調整，所有個股加總 = 產業期間報酬。</p>
+      <p>等權下冷門小型股漲停也會排很前面，請搭配「成交占比」看資金實際集中在哪幾檔。全部個股見 production/industry_stock_contrib.csv。</p>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2 id="pathtitle"></h2>
+    <div class="tbl" style="max-height:520px"><table id="path"></table></div>
+  </div>
+</div>
+
+<script>
+const D = __DATA__;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (v, d=1) => v == null ? "–" : (v*100).toFixed(d) + "%";
+const fx = (v, d=2) => v == null ? "–" : v.toFixed(d);
+const signed = (x, d) => { const s = Math.abs(x).toFixed(d); return +s === 0 ? ["", s] : x > 0 ? ["pos", "+" + s] : ["neg", "-" + s]; };
+const sp = (v, d=1) => { if (v == null) return "–"; const [c, s] = signed(v*100, d); return `<span class="${c}">${s}%</span>`; };
+const bp = v => { if (v == null) return "–"; const [c, s] = signed(v*1e4, 0); return `<span class="${c}"><b>${s}</b></span>`; };
+const badge = n => n >= 3 ? '<span class="badge b3">3/3 共振</span>' : n == 2 ? '<span class="badge b2">2/3</span>' : `<span class="badge">${n??0}/3</span>`;
+const TOPK = D.params.top_k, NI = D.params.n_ind;
+let sel = D.rows.length ? D.rows[0].Industry : null, sortKey = null, sortAsc = false, rangeDays = 126;
+let charts = [];
+
+document.getElementById("asof").textContent = `資料日期 ${D.asof}｜產生時間 ${D.generated}｜${NI} 個產業`;
+document.getElementById("rules").innerHTML = `
+<p><b>分數 ALL3_EQ</b> = 三個因子各自在 ${NI} 個產業中排名（0～1）後等權平均：量能（成交占比 Z60）、廣度（上漲家數比例）、相對強弱（RS20）。<b>排名</b>依分數由高到低，前 ${TOPK} 名為 Top${TOPK}。</p>
+<p><b>共振</b>：三個因子各自在當日前 30% 的個數（3/3 = 三項都強）。<b>名次5日Δ</b>：和 5 個交易日前比，正 = 往前。</p>
+<p><b>今日／近5日／近20日</b>：產業等權報酬。<b>RS20</b> = 產業近 20 日報酬 − 產業等權大盤近 20 日報酬。</p>
+<p><b>上漲比例</b>：當日上漲檔數 ÷ 有報酬檔數；另列 5 日均。<b>量能Z60</b>：產業成交金額占全市場比例，相對自己近 60 日的 Z 分數；<b>成交占比</b>是當日原始占比。</p>
+<p><b>Top4天數</b>：近 ${D.params.report_days} 個交易日進 Top${TOPK} 的天數。<b>近10日名次</b>：每格是當天的綜合名次，顏色越深越前面。</p>
+<p>Frozen V1：三因子固定等權，不做動態調權；只追蹤，不代表買賣建議。</p>`;
+
+// ---------------- tiles
+(function(){
+  const m = D.market, n = m.adv.length - 1;
+  const tv = m.tv[n], tv20 = m.tv20[n];
+  const items = [
+    ["產業等權大盤 今日", sp(m.b1), `5日 ${sp(m.b5)}`],
+    ["產業等權大盤 近20日", sp(m.b20), "&nbsp;"],
+    ["全市場上漲家數比例", pct(m.adv[n]), `5日均 ${pct(m.adv5[n])}`],
+    ["成交金額（億）", tv==null?"–":Math.round(tv).toLocaleString(), tv20?`20日均的 ${(tv/tv20*100).toFixed(0)}%`:""],
+    ["今日上漲產業", `${m.n_up}/${m.n_ind}`, "&nbsp;"],
+    ["3/3 共振產業", `${m.n_consensus}`, "&nbsp;"],
+  ];
+  document.getElementById("tiles").innerHTML = items.map(([lab, v, ch]) => `<div class="tile"><div class="lab">${lab}</div><div class="val">${v}</div><div class="chg">${ch}</div></div>`).join("");
+})();
+
+// ---------------- table
+const COLS = [
+  ["排名","排名"],["Industry","產業","l"],["分數","分數"],["共振","共振","l"],["名次5日變化","名次5日Δ"],
+  ["今日","今日"],["近5日","近5日"],["近20日","近20日"],["RS20","RS20"],["RS名次","RS名次"],
+  ["上漲比例","上漲比例"],["上漲5日均","上漲5日均"],["上漲名次","上漲名次"],
+  ["量能Z60","量能Z60"],["量能名次","量能名次"],["成交占比","成交占比"],["檔數","檔數"],["Top4天數","Top4天數"],["hist","近10日名次","l"]];
+function cell(k, r){
+  const v = r[k];
+  if (k === "排名") return `<b>${v}</b>`;
+  if (k === "Industry") return `<b>${v}</b>`;
+  if (k === "分數") return fx(v, 3);
+  if (k === "共振") return badge(v);
+  if (k === "名次5日變化") return v == null ? "–" : (v > 0 ? `<span class="pos">↑${v}</span>` : v < 0 ? `<span class="neg">↓${-v}</span>` : "0");
+  if (["今日","近5日","近20日","RS20"].includes(k)) return sp(v);
+  if (["上漲比例","上漲5日均"].includes(k)) return pct(v, 0);
+  if (k === "成交占比") return pct(v, 1);
+  if (k === "量能Z60") return fx(v, 2);
+  if (k === "hist") return v.map((s,i) => {
+    if (s == null) return `<span class="hc">–</span>`;
+    const a = Math.max(0, 1 - (s-1)/Math.max(1, NI*0.5));
+    return `<span class="hc" title="${D.hist_dates[i]}：第 ${s} 名" style="background:color-mix(in srgb, var(--seq3) ${(a*90).toFixed(0)}%, var(--seq0));color:${a>0.55?'#fff':'var(--ink)'}">${s}</span>`;
+  }).join("");
+  return v == null ? "–" : v;
+}
+function renderTable(){
+  let rows = [...D.rows];
+  if (sortKey) rows.sort((a,b) => { const x=a[sortKey]??-1e9, y=b[sortKey]??-1e9; const c = (x>y)-(x<y); return sortAsc ? c : -c; });
+  const t = document.getElementById("tbl");
+  t.innerHTML = "<thead><tr>" + COLS.map(([k,lab,al]) => `<th class="${al||''}" data-k="${k}">${lab}${sortKey===k?(sortAsc?" ▲":" ▼"):""}</th>`).join("") + "</tr></thead><tbody>" +
+    rows.map(r => `<tr class="row ${r.Industry===sel?'sel':''} ${r["排名"]<=TOPK?'top':''}" data-e="${r.Industry}">` + COLS.map(([k,_,al]) => `<td class="${al||''}">${cell(k,r)}</td>`).join("") + "</tr>").join("") + "</tbody>";
+  t.querySelectorAll("th").forEach(th => th.onclick = () => { const k = th.dataset.k; if (k==="hist") return; sortAsc = sortKey===k ? !sortAsc : (k==="排名"||k.endsWith("名次")); sortKey = k; renderTable(); });
+  t.querySelectorAll("tr.row").forEach(tr => tr.onclick = () => selectInd(tr.dataset.e));
+  const top = D.rows.filter(r => r["排名"]<=TOPK).map(r => `#${r["排名"]} ${r.Industry}`);
+  const c3 = D.rows.filter(r => r["共振"]>=3).map(r => r.Industry);
+  const upm = D.rows.filter(r => (r["名次5日變化"]??0) >= 5).sort((a,b)=>b["名次5日變化"]-a["名次5日變化"]).map(r => `${r.Industry} ↑${r["名次5日變化"]}`);
+  document.getElementById("summary").innerHTML =
+    `<div class="sub">Top${TOPK}：</div>${top.map(x=>`<span>${x}</span>`).join("")}` +
+    `<div class="sub" style="margin-top:4px">3/3 共振：</div>${c3.map(x=>`<span>${x}</span>`).join("")||'<span>無</span>'}` +
+    `<div class="sub" style="margin-top:4px">5 日內名次往前 ≥ 5：</div>${upm.map(x=>`<span>${x}</span>`).join("")||'<span>無</span>'}`;
+}
+function selectInd(e){ sel = e; renderTable(); renderCharts(); renderContrib(); }
+
+// ---------------- charts
+function baseOpts(h){
+  return { height:h, autoSize:true,
+    layout:{background:{type:"solid", color:css("--surface")}, textColor:css("--muted"), fontSize:11},
+    grid:{vertLines:{color:css("--grid")}, horzLines:{color:css("--grid")}},
+    rightPriceScale:{borderColor:css("--axis")}, timeScale:{borderColor:css("--axis"), rightOffset:3},
+    crosshair:{mode:0}, handleScroll:true, handleScale:true };
+}
+const line = (arr, from, f=(v=>v)) => { const out=[]; for (let i=from;i<D.dates.length;i++) if (arr[i]!=null) out.push({time:D.dates[i], value:f(arr[i])}); return out; };
+const LS = (ch, col, w=2, last=false, extra={}) => ch.addLineSeries({color:css(col), lineWidth:w, priceLineVisible:false, lastValueVisible:last, ...extra});
+function renderCharts(){
+  charts.forEach(c => c.remove()); charts = [];
+  const e = sel, c = D.charts[e], r = D.rows.find(x => x.Industry===e);
+  const from = Math.max(0, D.dates.length - rangeDays);
+  document.getElementById("ctitle").textContent = `#${r["排名"]} ${e}`;
+  document.getElementById("cstate").innerHTML = `分數 <b>${fx(r["分數"],3)}</b> ${badge(r["共振"])}｜RS20 第 ${r["RS名次"]} 名　上漲比例 第 ${r["上漲名次"]} 名　量能 第 ${r["量能名次"]} 名｜今日 ${sp(r["今日"])}　近20日 ${sp(r["近20日"])}｜${r["檔數"]} 檔`;
+  const ch1 = LightweightCharts.createChart(document.getElementById("c1"), baseOpts(280));
+  const sI = LS(ch1, "--ink", 2, true); sI.setData(line(c.idx, from));
+  const s20 = LS(ch1, "--s2"); s20.setData(line(c.ma20, from));
+  const s60 = LS(ch1, "--s3"); s60.setData(line(c.ma60, from));
+  const ch2 = LightweightCharts.createChart(document.getElementById("c2"), baseOpts(110));
+  const rsS = LS(ch2, "--s7", 2, true); rsS.setData(line(c.rs, from));
+  rsS.createPriceLine({price:100, color:css("--axis"), lineWidth:1, lineStyle:2, axisLabelVisible:false});
+  const ch3 = LightweightCharts.createChart(document.getElementById("c3"), baseOpts(110));
+  const a1 = LS(ch3, "--axis", 1); a1.setData(line(c.adv, from, v=>v*100));
+  const a5 = LS(ch3, "--s2", 2, true); a5.setData(line(c.adv5, from, v=>v*100));
+  a5.createPriceLine({price:50, color:css("--axis"), lineWidth:1, lineStyle:2, axisLabelVisible:false});
+  const ch4 = LightweightCharts.createChart(document.getElementById("c4"), baseOpts(110));
+  const zS = ch4.addHistogramSeries({priceLineVisible:false, lastValueVisible:true});
+  zS.setData(line(c.z60, from).map(p => ({...p, color: p.value>=0 ? css("--up") : css("--down")})));
+  const ch5 = LightweightCharts.createChart(document.getElementById("c5"), {...baseOpts(130), rightPriceScale:{borderColor:css("--axis"), invertScale:true}});
+  const pf = {priceFormat:{type:"price", precision:0, minMove:1}};
+  const kR = LS(ch5, "--s2", 1, false, pf); kR.setData(line(c.rkR, from));
+  const kA = LS(ch5, "--s3", 1, false, pf); kA.setData(line(c.rkA, from));
+  const kT = LS(ch5, "--s4", 1, false, pf); kT.setData(line(c.rkT, from));
+  const k0 = LS(ch5, "--s1", 3, true, pf); k0.setData(line(c.rk, from));
+  k0.createPriceLine({price:TOPK+0.5, color:css("--axis"), lineWidth:1, lineStyle:2, axisLabelVisible:false});
+  charts = [ch1, ch2, ch3, ch4, ch5];
+  const leg = document.getElementById("pleg");
+  const showLeg = (idx) => {
+    const i = idx==null ? D.dates.length-1 : idx;
+    leg.innerHTML = `<span><b>${D.dates[i]}</b></span><span><i style="background:var(--ink)"></i>等權指數 ${fx(c.idx[i])}</span>` +
+      `<span><i style="background:var(--s2)"></i>MA20 ${fx(c.ma20[i])}</span><span><i style="background:var(--s3)"></i>MA60 ${fx(c.ma60[i])}</span>`;
+    document.getElementById("rsv").textContent = `　${fx(c.rs[i],1)}`;
+    document.getElementById("bv").textContent = `　當日 ${pct(c.adv[i],0)}｜5日均 ${pct(c.adv5[i],0)}`;
+    document.getElementById("zv").textContent = `　Z60 ${fx(c.z60[i])}｜占比 ${pct(c.ts[i],1)}`;
+    document.getElementById("rkv").textContent = `　綜合 ${c.rk[i]??"–"}｜RS20 ${c.rkR[i]??"–"}｜上漲 ${c.rkA[i]??"–"}｜量能 ${c.rkT[i]??"–"}`;
+  };
+  showLeg(null);
+  const di = Object.fromEntries(D.dates.map((d,i)=>[d,i]));
+  charts.forEach(chx => chx.subscribeCrosshairMove(p => showLeg(p && p.time ? di[p.time] : null)));
+  let syncing = false;
+  charts.forEach(a => a.timeScale().subscribeVisibleLogicalRangeChange(rg => { if (syncing || !rg) return; syncing = true; charts.forEach(b => { if (b!==a) b.timeScale().setVisibleLogicalRange(rg); }); syncing = false; }));
+  ch1.timeScale().fitContent();
+}
+const RANGES = [["1個月",22],["3個月",63],["6個月",126],["1年",250],["2年",500]].filter(([_,n]) => n <= D.dates.length + 5);
+if (D.dates.length > RANGES[RANGES.length-1][1] + 20) RANGES.push(["全部", D.dates.length]);
+document.getElementById("ranges").innerHTML = RANGES.map(([l,n]) => `<button data-n="${n}" class="${n===rangeDays?'on':''}">${l}</button>`).join("");
+document.querySelectorAll("#ranges button").forEach(b => b.onclick = () => { rangeDays = +b.dataset.n; document.querySelectorAll("#ranges button").forEach(x=>x.classList.toggle("on", x===b)); renderCharts(); });
+
+// ---------------- market chart
+let mkChart = null;
+function renderMarket(){
+  if (mkChart) mkChart.remove();
+  mkChart = LightweightCharts.createChart(document.getElementById("mkt"), {...baseOpts(180), leftPriceScale:{visible:true, borderColor:css("--axis")}});
+  const from = Math.max(0, D.dates.length - 250), m = D.market;
+  const h = mkChart.addHistogramSeries({priceScaleId:"left", color:color_mix(), priceLineVisible:false, lastValueVisible:false});
+  h.setData(line(m.tv, from));
+  const t20 = mkChart.addLineSeries({priceScaleId:"left", color:css("--s2"), lineWidth:2, priceLineVisible:false, lastValueVisible:false});
+  t20.setData(line(m.tv20, from));
+  const a5 = mkChart.addLineSeries({color:css("--s1"), lineWidth:2, priceLineVisible:false, lastValueVisible:true});
+  a5.setData(line(m.adv5, from, v=>v*100));
+  a5.createPriceLine({price:50, color:css("--axis"), lineWidth:1, lineStyle:2, axisLabelVisible:false});
+  mkChart.timeScale().fitContent();
+}
+function color_mix(){ return css("--grid"); }
+
+// ---------------- stock contribution
+const CW = D.contrib_windows || [1,5,20];
+let cwin = CW.includes(20) ? 20 : CW[CW.length-1];
+const wlab = k => k === 1 ? "今日" : `近 ${k} 日`;
+const rkey = k => k === 1 ? "今日" : `近${k}日`;
+function renderContrib(){
+  const k = cwin, C = D.contrib;
+  const per = e => { const r = D.rows.find(x => x.Industry===e); return r ? r[rkey(k)] ?? C[e][`sum${k}`] : C[e][`sum${k}`]; };
+  const ov = Object.keys(C).map(e => ({e, o:C[e], r:per(e), rk:D.rows.find(x=>x.Industry===e)?.["排名"]})).sort((a,b) => (b.r??-9) - (a.r??-9));
+  const top = (o, n, asc) => o.stocks.filter(s => s[`c${k}`] != null && (asc ? s[`c${k}`] < 0 : s[`c${k}`] > 0))
+      .sort((a,b) => asc ? a[`c${k}`]-b[`c${k}`] : b[`c${k}`]-a[`c${k}`]).slice(0, n);
+  const lst = arr => arr.map(s => `${s.name} ${signed(s[`c${k}`]*1e4, 0)[1]}`).join("、") || "–";
+  const conc = o => [...o.stocks].filter(s => s[`ts${k}`]!=null).sort((a,b)=>b[`ts${k}`]-a[`ts${k}`]).slice(0,2).map(s => `${s.name} ${pct(s[`ts${k}`],0)}`).join("、");
+  const t = document.getElementById("cover");
+  t.innerHTML = `<thead><tr><th>排名</th><th class="l">產業</th><th>${wlab(k)}報酬</th><th class="l">貢獻前 3（bp）</th><th class="l">拖累前 2</th><th class="l">成交集中</th></tr></thead><tbody>` +
+    ov.map(({e, o, r, rk}) => `<tr class="row ${e===sel?'sel':''}" data-e="${e}"><td>${rk??"–"}</td><td class="l"><b>${e}</b></td>` +
+      `<td>${sp(r)}</td><td class="names">${lst(top(o,3,false))}</td><td class="names">${lst(top(o,2,true))}</td><td class="names">${conc(o)}</td></tr>`).join("") + "</tbody>";
+  t.querySelectorAll("tr.row").forEach(tr => tr.onclick = () => selectInd(tr.dataset.e));
+  const o = C[sel];
+  if (!o) { document.getElementById("cdetail").innerHTML = ""; return; }
+  document.getElementById("ctitle2").innerHTML = `<b style="color:var(--ink);font-size:14px">${sel}</b>　${wlab(k)}個股貢獻（等權）`;
+  const shown = top(o, 10, false).reduce((s,x)=>s+x[`c${k}`],0);
+  document.getElementById("cinfo").innerHTML = `產業${wlab(k)} ${sp(o[`sum${k}`])}（${o[`n${k}`]} 檔）｜前 10 檔合計 ${bp(shown)} bp`;
+  const head = `<tr><th class="l">代號</th><th class="l">名稱</th><th>收盤</th><th>${wlab(k)}報酬</th><th>貢獻 bp</th><th>成交占比</th>` +
+    CW.filter(x => x !== k).map(x => `<th>${wlab(x)}貢獻</th>`).join("") + "</tr>";
+  const row = s => `<tr><td class="l"><b>${s.code}</b></td><td class="l">${s.name}</td><td>${fx(s.px)}</td>` +
+    `<td>${sp(s[`r${k}`])}</td><td>${bp(s[`c${k}`])}</td><td>${pct(s[`ts${k}`])}</td>` +
+    CW.filter(x => x !== k).map(x => `<td>${bp(s[`c${x}`])}</td>`).join("") + "</tr>";
+  const ncol = 6 + CW.length - 1;
+  document.getElementById("cdetail").innerHTML = `<thead>${head}</thead><tbody>` +
+    `<tr class="grp"><td colspan="${ncol}">貢獻最多</td></tr>` + top(o, 10, false).map(row).join("") +
+    `<tr class="grp"><td colspan="${ncol}">拖累最多</td></tr>` + top(o, 5, true).map(row).join("") +
+    `<tr class="grp"><td colspan="${ncol}">成交金額最集中</td></tr>` + [...o.stocks].filter(s=>s[`ts${k}`]!=null).sort((a,b)=>b[`ts${k}`]-a[`ts${k}`]).slice(0,5).map(row).join("") + "</tbody>";
+}
+document.getElementById("cwin").innerHTML = CW.map(n => `<button data-n="${n}" class="${n===cwin?'on':''}">${wlab(n)}</button>`).join("");
+document.querySelectorAll("#cwin button").forEach(b => b.onclick = () => { cwin = +b.dataset.n; document.querySelectorAll("#cwin button").forEach(x=>x.classList.toggle("on", x===b)); renderContrib(); });
+
+// ---------------- Top4 path
+(function(){
+  document.getElementById("pathtitle").textContent = `最近 ${D.path.length} 個交易日｜每日 Top${TOPK}`;
+  const t = document.getElementById("path");
+  t.innerHTML = `<thead><tr><th class="l">日期</th>${Array.from({length:TOPK},(_,i)=>`<th class="l">Top ${i+1}</th>`).join("")}</tr></thead><tbody>` +
+    D.path.map(p => `<tr><td class="l">${p.date}</td>` + Array.from({length:TOPK},(_,i) => { const x = p.top[i];
+      return x ? `<td class="l"><b class="${x.ind===sel?'pos':''}">${x.ind}</b> <span class="small">${fx(x.s,3)} · A#${x.a} R#${x.r} T#${x.t}</span></td>` : "<td>–</td>"; }).join("") + "</tr>").join("") + "</tbody>";
+})();
+
+function renderAll(){ renderTable(); renderCharts(); renderMarket(); renderContrib(); }
+document.getElementById("theme").onclick = () => {
+  const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme = cur === "dark" ? "light" : "dark"; renderCharts(); renderMarket();
+};
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { renderCharts(); renderMarket(); });
+renderAll();
+</script>
+</body>
+</html>

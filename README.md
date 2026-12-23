@@ -1,1 +1,30 @@
-# us-dashboard
+# 產業輪動儀表板（雲端版）
+
+每天由 Claude 雲端排程執行，不依賴本機或 CMoney。網頁：GitHub Pages（repo 根目錄）。
+
+| 頁面 | 資料來源 | 程式 |
+|---|---|---|
+| `tw/` 台股產業輪動（ALL3_EQ V1） | 證交所、櫃買中心公開資料（每日行情、除權息參考價、產業別） | `tw/fetch_tw.py` → `tw/build_tw.py` |
+| `us/` 美股產業 ETF 追蹤 | Alpaca 日 K（需 API key）、SPDR／iShares／VanEck 官網持股 | `us/fetch_us.py` → `us/build_us.py` |
+
+## 每日執行步驟（雲端排程照這個做）
+
+```bash
+pip install -r requirements.txt
+# 台股（台北 15:00 後）
+python tw/fetch_tw.py --days 14
+python tw/build_tw.py
+# 美股（美股收盤後）；需要環境變數 APCA_API_KEY_ID、APCA_API_SECRET_KEY
+python us/fetch_us.py
+python us/build_us.py
+```
+
+存進 git 的：`data/tw/`（台股日資料，增量）、`data/us/holdings/`（ETF 持股）、`tw/index.html`、`us/index.html`、
+`output/tw/production/ranking_history.csv`。`cache/`（美股價格，每次重抓）不進 git。
+
+## 注意
+- 證交所短時間請求太多會暫時逾時／封鎖；`fetch_tw.py` 每個請求間隔 3.5 秒並自動重試。每天只需要 2～4 個請求。
+- 台股排名計算與本機 `industry_daily_production.py` 相同（`tw/industry_rank.py` 是它的複本）；
+  2024-08 起的歷史由本機回補後放進 repo。
+- 美股成分股是 ETF「目前」持股回推歷史，有倖存者偏差；抓不到某檔 ETF 的持股時沿用上次的檔案。
+- API key 只放在雲端環境的環境變數，不要寫進 repo（這個 repo 是公開的）。
