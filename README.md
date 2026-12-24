@@ -1,13 +1,21 @@
 # 產業輪動儀表板（雲端版）
 
-每天由 Claude 雲端排程執行，不依賴本機或 CMoney。網頁：GitHub Pages（repo 根目錄）。
+每天由 GitHub Actions 雲端排程執行（`.github/workflows/daily.yml`），不依賴本機或 CMoney。網頁：GitHub Pages（repo 根目錄）。
+
+## 雲端排程（GitHub Actions）
+
+- 台股：週一～五 UTC 07:17（台北 15:17）
+- 美股：週一～五 UTC 22:23（美東收盤後）
+- 手動執行：Actions → daily-update → Run workflow（可選 both / tw / us）
+- 必要設定：Settings → Secrets and variables → Actions 新增 `APCA_API_KEY_ID`、`APCA_API_SECRET_KEY`
+- 跑完會自動 commit 回 repo，GitHub Pages 隨之更新。
 
 | 頁面 | 資料來源 | 程式 |
 |---|---|---|
 | `tw/` 台股產業輪動（ALL3_EQ V1） | 證交所、櫃買中心公開資料（每日行情、除權息參考價、產業別） | `tw/fetch_tw.py` → `tw/build_tw.py` |
 | `us/` 美股產業 ETF 追蹤 | Alpaca 日 K（需 API key）、SPDR／iShares／VanEck 官網持股 | `us/fetch_us.py` → `us/build_us.py` |
 
-## 每日執行步驟（雲端排程照這個做）
+## 手動執行步驟
 
 ```bash
 pip install -r requirements.txt
@@ -27,4 +35,4 @@ python us/build_us.py
 - 台股排名計算與本機 `industry_daily_production.py` 相同（`tw/industry_rank.py` 是它的複本）；
   2024-08 起的歷史由本機回補後放進 repo。
 - 美股成分股是 ETF「目前」持股回推歷史，有倖存者偏差；抓不到某檔 ETF 的持股時沿用上次的檔案。
-- API key 只放在雲端環境的環境變數，不要寫進 repo（這個 repo 是公開的）。
+- API key 只放在 GitHub Actions secrets，不要寫進 repo（這個 repo 是公開的）。

@@ -1,0 +1,62 @@
+# 每日雲端排程：台股（台北 15:17）＋ 美股（美東收盤後，UTC 22:23）
+# 需要在 repo Settings → Secrets and variables → Actions 新增：APCA_API_KEY_ID、APCA_API_SECRET_KEY
+name: daily-update
+
+on:
+  schedule:
+    - cron: "17 7 * * 1-5"    # UTC 07:17 = 台北 15:17（週一～五）→ 台股
+    - cron: "23 22 * * 1-5"   # UTC 22:23 = 美東 17:23（冬令）/ 18:23（夏令）→ 美股
+  workflow_dispatch:
+    inputs:
+      market:
+        description: "要更新的市場"
+        type: choice
+        options: [both, tw, us]
+        default: both
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TZ: Asia/Taipei
+      MARKET: ${{ github.event_name == 'schedule' && (github.event.schedule == '17 7 * * 1-5' && 'tw' || 'us') || inputs.market }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: 台股
+        if: env.MARKET == 'tw' || env.MARKET == 'both'
+        run: |
+          python tw/fetch_tw.py --days 14
+          python tw/build_tw.py
+
+      - name: 美股
+        if: env.MARKET == 'us' || env.MARKET == 'both'
+        env:
+          APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
+        run: |
+          python us/fetch_us.py
+          python us/build_us.py
+
+      - name: 提交更新
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898732+github-actions[bot]@users.noreply.github.com"
+          git add -A data tw/index.html us/index.html output/tw/production/ranking_history.csv
+          if git diff --cached --quiet; then echo "沒有變更"; exit 0; fi
+          git commit -m "auto: ${MARKET} 資料更新 $(date '+%Y-%m-%d %H:%M')"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 10; done
+          exit 1
