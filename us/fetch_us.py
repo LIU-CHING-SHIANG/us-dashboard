@@ -4,7 +4,7 @@ fetch_us.py — 美股產業 ETF 追蹤用資料（不依賴 CMoney）
 
   價格：Alpaca 日 K（feed=sip）。ETF 抓兩種：split（只調分割，畫 K 線、均線用）與 all（含股利，算相對強弱用）；
         成分股抓 all（算廣度、個股貢獻用）。每次全部重抓（含股利調整會回頭改歷史，所以不存舊價格）。
-  成分股：各 ETF 官網每日持股（SPDR = SSGA、iShares、VanEck）。抓不到時沿用上次成功的檔案。
+  成分股：各 ETF 官網每日持股（SPDR = SSGA、iShares、VanEck、First Trust、Global X）。抓不到時沿用上次成功的檔案。
           大盤廣度用 SPY 的持股（= S&P 500）。
   API key：環境變數 APCA_API_KEY_ID、APCA_API_SECRET_KEY（雲端排程的環境設定裡填，不要寫進程式或 repo）。
 
@@ -41,6 +41,8 @@ ISHARES = {"SOXX": "239705/ishares-phlx-semiconductor-etf", "IGV": "239771/ishar
            "IBB": "239699/ishares-nasdaq-biotechnology-etf", "IHI": "239516/ishares-us-medical-devices-etf",
            "ITB": "239512/ishares-us-home-construction-etf", "ITA": "239502/ishares-us-aerospace-defense-etf"}
 VANECK = {"SMH": "semiconductor-etf-smh", "OIH": "oil-services-etf-oih"}
+FIRSTTRUST = {"CIBR"}       # First Trust：官網持股網頁表格
+GLOBALX = {"BUG"}           # Global X：每日持股 CSV（檔名帶日期）
 
 
 def log(*a):
@@ -98,13 +100,42 @@ def hold_vaneck(e):
     return _clean(df.assign(Ticker=tick), "Ticker", "Holding Name" if "Holding Name" in df.columns else "Name", wcol)
 
 
+def hold_firsttrust(e):
+    url = f"https://www.ftportfolios.com/Retail/Etf/EtfHoldings.aspx?Ticker={e}"
+    r = requests.get(url, headers=UA, timeout=60)
+    r.raise_for_status()
+    for t in pd.read_html(io.StringIO(r.text)):
+        hdr = t.iloc[0].astype(str).str.strip()
+        if {"Identifier", "Weighting"} <= set(hdr):
+            df = t.iloc[1:].set_axis(hdr, axis=1)
+            return _clean(df, "Identifier", "Security Name", "Weighting")
+    raise ValueError("First Trust 持股表格找不到")
+
+
+def hold_globalx(e):
+    # 檔名帶日期；往回找最近一份（週末、假日沒有新檔）
+    for k in range(10):
+        d = datetime.now(timezone.utc) - timedelta(days=k)
+        url = f"https://assets.globalxetfs.com/funds/holdings/{e.lower()}_full-holdings_{d:%Y%m%d}.csv"
+        r = requests.get(url, headers=UA, timeout=60)
+        if r.status_code != 200:
+            continue
+        lines = r.text.splitlines()
+        h = next((i for i, l in enumerate(lines[:10]) if "Ticker" in l), None)
+        if h is not None:
+            df = pd.read_csv(io.StringIO("\n".join(lines[h:])), on_bad_lines="skip")
+            return _clean(df.dropna(subset=["Ticker"]), "Ticker", "Name", "% of Net Assets")
+    raise ValueError("Global X 持股檔找不到")
+
+
 def fetch_holdings():
     HOLD.mkdir(parents=True, exist_ok=True)
     status = {}
     for e in ALL_ETF + [BENCH]:
         f = HOLD / f"{e}.csv"
         try:
-            df = hold_ishares(e) if e in ISHARES else hold_vaneck(e) if e in VANECK else hold_ssga(e)
+            df = (hold_ishares(e) if e in ISHARES else hold_vaneck(e) if e in VANECK else
+                  hold_firsttrust(e) if e in FIRSTTRUST else hold_globalx(e) if e in GLOBALX else hold_ssga(e))
             if len(df) < 15:
                 raise ValueError(f"只有 {len(df)} 檔")
             df.to_csv(f, index=False, encoding="utf-8")

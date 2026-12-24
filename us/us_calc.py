@@ -21,7 +21,7 @@ SECTOR_ZH = {"XLK": "資訊科技", "XLC": "通訊服務", "XLY": "非必需消�
              "XLI": "工業", "XLE": "能源", "XLB": "原物料", "XLU": "公用事業", "XLRE": "不動產"}
 SUB_ZH = {"SMH": "半導體(SMH)", "SOXX": "半導體(SOXX)", "IGV": "軟體", "KBE": "銀行", "KRE": "區域銀行", "XBI": "生技(等權)",
           "IBB": "生技(市值)", "IHI": "醫材", "XHB": "住宅建築", "ITB": "建商", "XAR": "航太國防(等權)", "ITA": "航太國防(市值)",
-          "XOP": "油氣探勘", "OIH": "油服", "XRT": "零售"}
+          "XOP": "油氣探勘", "OIH": "油服", "XRT": "零售", "CIBR": "資安(CIBR)", "BUG": "資安(BUG)"}
 ETF_ZH = {**SECTOR_ZH, **SUB_ZH}
 ALL_ETF = list(SECTOR_ZH) + list(SUB_ZH)
 BENCH = "SPY"
