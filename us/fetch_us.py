@@ -70,10 +70,17 @@ def hold_ssga(e):
 
 
 def hold_ishares(e):
-    url = f"https://www.ishares.com/us/products/{ISHARES[e]}/1467271812596.ajax?fileType=csv&fileName={e}_holdings&dataType=fund"
-    r = requests.get(url, headers=UA, timeout=60)
-    lines = r.text.splitlines()
-    h = next(i for i, l in enumerate(lines[:30]) if l.startswith("Ticker"))
+    # 2026 起舊的 .ajax 下載網址改回傳 HTML；新網址是 latest-holdings.csv，舊的留作備援
+    base = f"https://www.ishares.com/us/products/{ISHARES[e]}"
+    for url in [f"{base}/latest-holdings.csv",
+                f"{base}/1467271812596.ajax?fileType=csv&fileName={e}_holdings&dataType=fund"]:
+        r = requests.get(url, headers=UA, timeout=60)
+        lines = r.text.splitlines()
+        h = next((i for i, l in enumerate(lines[:30]) if l.startswith("Ticker")), None)
+        if h is not None:
+            break
+    else:
+        raise ValueError("iShares 持股檔格式不符")
     df = pd.read_csv(io.StringIO("\n".join(lines[h:])), on_bad_lines="skip")
     df = df[df.get("Asset Class", "Equity").astype(str).str.contains("Equity")]
     return _clean(df, "Ticker", "Name", "Weight (%)")
