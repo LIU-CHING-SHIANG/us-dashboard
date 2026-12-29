@@ -60,6 +60,8 @@ details{color:var(--ink2);font-size:13px}
 .badge.b2{background:color-mix(in srgb, var(--s4) 18%, transparent);border-color:var(--s4)}
 td.names{text-align:left;white-space:normal;min-width:220px;font-size:12px}
 tr.grp td{background:var(--page);color:var(--ink2);font-weight:600;text-align:left}
+.views a{display:inline-block;margin:8px 6px 4px 0;padding:5px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);text-decoration:none}
+.views a.on{background:var(--ink);color:var(--page);border-color:var(--ink)}
 .small{font-size:11px;color:var(--muted)}
 </style>
 </head>
@@ -67,7 +69,8 @@ tr.grp td{background:var(--page);color:var(--ink2);font-weight:600;text-align:le
 <div class="wrap">
   <div class="toolbar" style="justify-content:space-between">
     <div><h1>台股產業輪動追蹤（ALL3_EQ V1）</h1>
-      <div class="sub" id="asof"></div></div>
+      <div class="sub" id="asof"></div>
+      <div class="views">__NAV__</div><div class="sub">__NOTE__</div></div>
     <button id="theme">切換深色/淺色</button>
   </div>
 

@@ -40,6 +40,7 @@ jobs:
         if: env.MARKET == 'tw' || env.MARKET == 'both'
         run: |
           python tw/fetch_tw.py --days 14
+          if [ "$(date +%u)" = 1 ] || [ ! -f data/tw/chain.csv ]; then python tw/fetch_chain.py || echo "細產業分類更新失敗，沿用舊檔"; fi
           python tw/build_tw.py
 
       - name: 美股
@@ -55,7 +56,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898732+github-actions[bot]@users.noreply.github.com"
-          git add -A data tw/index.html us/index.html output/tw/production/ranking_history.csv
+          git add -A data tw/index.html tw/theme.html tw/chain.html us/index.html output/tw/production/ranking_history.csv
           if git diff --cached --quiet; then echo "沒有變更"; exit 0; fi
           git commit -m "auto: ${MARKET} 資料更新 $(date '+%Y-%m-%d %H:%M')"
           for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 10; done

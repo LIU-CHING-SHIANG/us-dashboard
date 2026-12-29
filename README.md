@@ -15,6 +15,14 @@
 | `tw/` 台股產業輪動（ALL3_EQ V1） | 證交所、櫃買中心公開資料（每日行情、除權息參考價、產業別） | `tw/fetch_tw.py` → `tw/build_tw.py` |
 | `us/` 美股產業 ETF 追蹤 | Alpaca 日 K（需 API key）、SPDR／iShares／VanEck 官網持股 | `us/fetch_us.py` → `us/build_us.py` |
 
+## 台股三種分組
+
+同一套排名（`tw/build_tw.py`），頁面上方可切換：
+
+- 產業 `tw/index.html`：證交所官方產業。
+- 細產業 `tw/chain.html`：櫃買中心產業價值鏈（`tw/fetch_chain.py` → `data/tw/chain.csv`，每週一更新）。
+- 題材 `tw/theme.html`：`data/tw/themes.csv`，人工整理。要增減直接改這個檔（題材,代號,名稱），一檔可寫多列；每個題材至少 5 檔才會列入排名。
+
 ## 手動執行步驟
 
 ```bash

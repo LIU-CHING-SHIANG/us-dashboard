@@ -671,10 +671,11 @@ def build_stock_master(data1, data2, data3) -> pd.DataFrame:
     ].copy()
 
 
-def build_v1_factor_panel(master: pd.DataFrame) -> pd.DataFrame:
+def build_v1_factor_panel(master: pd.DataFrame, market_master: pd.DataFrame | None = None) -> pd.DataFrame:
     # 與原本研究一致：MarketTurnover 用有有效產業分類的股票。
+    # market_master：題材／細產業用，一檔股票可屬於多組，全市場成交金額要用沒有重複的那份算。
     market_turnover = (
-        master.groupby(
+        (master if market_master is None else market_master).groupby(
             "日期",
             observed=True,
         )["Turnover"]
@@ -1353,9 +1354,13 @@ def build_dashboard_payload(ranked, master, contrib, latest, report_days) -> dic
     ))
 
 
-def build_html(payload: dict) -> str:
+def build_html(payload: dict, unit: str = "產業", nav: str = "", note: str = "") -> str:
+    """unit：分組的稱呼（產業／細產業／題材），會換掉模板裡的「產業」"""
     import json
     tpl = DASHBOARD_TEMPLATE.read_text(encoding="utf-8")
+    keep = "有產業分類的上市櫃股票"
+    tpl = unit.join(p for p in tpl.replace(keep, "__KEEP__").split("產業")).replace("__KEEP__", keep)
+    tpl = tpl.replace("__NAV__", nav).replace("__NOTE__", note)
     return tpl.replace("__DATA__", json.dumps(payload, ensure_ascii=False))
 
 # ======================================================================================
