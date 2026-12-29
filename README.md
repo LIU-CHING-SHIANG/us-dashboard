@@ -21,7 +21,7 @@
 
 - 產業 `tw/index.html`：證交所官方產業。
 - 細產業 `tw/chain.html`：櫃買中心產業價值鏈（`tw/fetch_chain.py` → `data/tw/chain.csv`，每週一更新）。
-- 題材 `tw/theme.html`：`data/tw/themes.csv`，人工整理。要增減直接改這個檔（題材,代號,名稱），一檔可寫多列；每個題材至少 5 檔才會列入排名。
+- 題材 `tw/theme.html`：`data/tw/themes.csv`，人工整理。要增減直接改這個檔（題材,代號,名稱），一檔可寫多列；題材寫成「族群｜細項」，每個題材至少 3 檔才會列入排名。
 
 ## 手動執行步驟
 

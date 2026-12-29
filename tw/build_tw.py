@@ -28,6 +28,7 @@ OUT = ROOT / "output" / "tw"
 SITE = ROOT / "tw" / "index.html"
 # 這些產業鏈的細項幾乎是同一批軟體、系統整合公司，拆開看不出差別，整個產業鏈算一組
 CHAIN_WHOLE = {"區塊鏈", "金融科技", "人工智慧", "雲端運算", "資通訊安全", "大數據", "體驗科技", "運動科技", "電子商務"}
+THEME_MIN = 3              # 題材至少幾檔（滑軌、銅箔這類本來就只有三四家）
 CHAIN_MIN = 8              # 細產業至少幾檔才列入（太少會被一兩檔拉動）
 sys.path.insert(0, str(HERE))
 import industry_rank as R  # noqa: E402
@@ -152,10 +153,15 @@ def chain_groups(codes: set) -> pd.DataFrame:
     return c.rename(columns={"code": "股票代號", "g": "產業名稱"})[["股票代號", "產業名稱"]]
 
 
-def build_groups(master: pd.DataFrame, groups: pd.DataFrame, page: str, unit: str, note: str, days: int):
+def build_groups(master: pd.DataFrame, groups: pd.DataFrame, page: str, unit: str, note: str, days: int,
+                 min_stocks: int):
     """用同一套排名、圖表產生另一種分組的網頁（一檔股票可屬於多組）"""
     m = master.drop(columns="產業名稱").merge(groups, on="股票代號", how="inner")
-    ranked = R.build_v1_factor_panel(m, market_master=master)
+    old_min, R.MIN_STOCKS_PER_INDUSTRY = R.MIN_STOCKS_PER_INDUSTRY, min_stocks
+    try:
+        ranked = R.build_v1_factor_panel(m, market_master=master)
+    finally:
+        R.MIN_STOCKS_PER_INDUSTRY = old_min
     latest = ranked[ranked["Date"] == ranked["Date"].max()].sort_values("ModelRank")
     contrib = R.build_stock_contrib(m, latest)
     chart_days, R.CHART_DAYS = R.CHART_DAYS, days               # 組數多，圖表天數放少一點，網頁才不會太大
@@ -196,10 +202,10 @@ def main():
     codes = set(master["股票代號"])
     if (DATA / "themes.csv").exists():
         build_groups(master, theme_groups(), "theme.html", "題材",
-                     "題材清單是人工整理（data/tw/themes.csv），一檔股票可屬於多個題材。過去走勢是用「現在的成分股」回推，漲幅會被高估，請以近期排名為主。", 250)
+                     "題材清單是人工整理（data/tw/themes.csv），一檔股票可屬於多個題材。檔數少（3～4 檔）的題材容易被一檔拉動。點「題材」欄位標題可把同一族（例如 PCB）排在一起。過去走勢是用「現在的成分股」回推，漲幅會被高估，請以近期排名為主。", 130, THEME_MIN)
     if (DATA / "chain.csv").exists():
         build_groups(master, chain_groups(codes), "chain.html", "細產業",
-                     f"分類來自櫃買中心產業價值鏈資訊平台，一檔股票可屬於多個細產業，至少 {CHAIN_MIN} 檔才列入。過去走勢用現在的分類回推。", 130)
+                     f"分類來自櫃買中心產業價值鏈資訊平台，一檔股票可屬於多個細產業，至少 {CHAIN_MIN} 檔才列入。過去走勢用現在的分類回推。", 130, R.MIN_STOCKS_PER_INDUSTRY)
     print(latest_top4[["ModelRank", "Industry", "ALL3_EQ", "RS20Rank", "AdvanceRank", "TurnoverRank"]].to_string(index=False))
     print(f"完成：{SITE}（資料日 {pd.Timestamp(latest_date).date()}，{(datetime.now() - t0).seconds} 秒）")
 
