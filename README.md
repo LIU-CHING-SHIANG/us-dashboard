@@ -4,8 +4,8 @@
 
 ## 雲端排程（GitHub Actions）
 
-- 台股：週一～五 UTC 07:17（台北 15:17）
-- 美股：週一～五 UTC 22:23（美東收盤後）
+- 台股：交易日台北 18:00 後；美股：台北 06:00 後
+- GitHub 排程常晚幾小時，所以每小時觸發一次，由 `schedule_guard.py` 判斷：時間到了、當天資料還沒更新才跑，更新過就直接結束。
 - 手動執行：Actions → daily-update → Run workflow（可選 both / tw / us）
 - 必要設定：Settings → Secrets and variables → Actions 新增 `APCA_API_KEY_ID`、`APCA_API_SECRET_KEY`
 - 跑完會自動 commit 回 repo，GitHub Pages 隨之更新。
