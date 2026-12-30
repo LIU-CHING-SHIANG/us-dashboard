@@ -20,8 +20,10 @@
 同一套排名（`tw/build_tw.py`），頁面上方可切換：
 
 - 產業 `tw/index.html`：證交所官方產業。
-- 細產業 `tw/chain.html`：櫃買中心產業價值鏈（`tw/fetch_chain.py` → `data/tw/chain.csv`，每週一更新）。
-- 題材 `tw/theme.html`：`data/tw/themes.csv`，人工整理。要增減直接改這個檔（題材,代號,名稱），一檔可寫多列；題材寫成「族群｜細項」，每個題材至少 3 檔才會列入排名。
+- 細產業 `tw/chain.html`：主要看這頁。櫃買中心產業價值鏈（`tw/fetch_chain.py` → `data/tw/chain.csv`），至少 3 檔。
+- 題材 `tw/theme.html`：只補官方沒有的市場題材，成分股照 MoneyDJ 名單、附出處網址（`tw/fetch_concept.py` → `data/tw/themes.csv`）。要增減題材改 `fetch_concept.py` 的清單。
+
+兩份名單每週一自動更新。
 
 ## 手動執行步驟
 

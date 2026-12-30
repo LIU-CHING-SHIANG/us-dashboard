@@ -28,8 +28,8 @@ OUT = ROOT / "output" / "tw"
 SITE = ROOT / "tw" / "index.html"
 # 這些產業鏈的細項幾乎是同一批軟體、系統整合公司，拆開看不出差別，整個產業鏈算一組
 CHAIN_WHOLE = {"區塊鏈", "金融科技", "人工智慧", "雲端運算", "資通訊安全", "大數據", "體驗科技", "運動科技", "電子商務"}
-THEME_MIN = 3              # 題材至少幾檔（滑軌、銅箔這類本來就只有三四家）
-CHAIN_MIN = 8              # 細產業至少幾檔才列入（太少會被一兩檔拉動）
+THEME_MIN = 3              # 題材至少幾檔
+CHAIN_MIN = 3              # 細產業至少幾檔才列入（銅箔、玻纖布這類本來就只有幾家）
 sys.path.insert(0, str(HERE))
 import industry_rank as R  # noqa: E402
 
@@ -202,10 +202,11 @@ def main():
     codes = set(master["股票代號"])
     if (DATA / "themes.csv").exists():
         build_groups(master, theme_groups(), "theme.html", "題材",
-                     "題材清單是人工整理（data/tw/themes.csv），一檔股票可屬於多個題材。檔數少（3～4 檔）的題材容易被一檔拉動。點「題材」欄位標題可把同一族（例如 PCB）排在一起。過去走勢是用「現在的成分股」回推，漲幅會被高估，請以近期排名為主。", 130, THEME_MIN)
+                     "官方分類沒有的市場題材。成分股完全照 MoneyDJ 概念股／細產業名單（出處網址在 data/tw/themes.csv），一檔股票可屬於多個題材；檔數少的容易被一檔拉動。過去走勢是用「現在的成分股」回推，漲幅會被高估，請以近期排名為主。",
+                     130, THEME_MIN)
     if (DATA / "chain.csv").exists():
         build_groups(master, chain_groups(codes), "chain.html", "細產業",
-                     f"分類來自櫃買中心產業價值鏈資訊平台，一檔股票可屬於多個細產業，至少 {CHAIN_MIN} 檔才列入。過去走勢用現在的分類回推。", 130, R.MIN_STOCKS_PER_INDUSTRY)
+                     f"分類來自櫃買中心產業價值鏈資訊平台，一檔股票可屬於多個細產業，至少 {CHAIN_MIN} 檔才列入，檔數少的容易被一檔拉動。點「細產業」欄位標題可把同一產業排在一起。過去走勢用現在的分類回推。", 90, CHAIN_MIN)
     print(latest_top4[["ModelRank", "Industry", "ALL3_EQ", "RS20Rank", "AdvanceRank", "TurnoverRank"]].to_string(index=False))
     print(f"完成：{SITE}（資料日 {pd.Timestamp(latest_date).date()}，{(datetime.now() - t0).seconds} 秒）")
 

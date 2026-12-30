@@ -40,7 +40,7 @@ jobs:
         if: env.MARKET == 'tw' || env.MARKET == 'both'
         run: |
           python tw/fetch_tw.py --days 14
-          if [ "$(date +%u)" = 1 ] || [ ! -f data/tw/chain.csv ]; then python tw/fetch_chain.py || echo "細產業分類更新失敗，沿用舊檔"; fi
+          if [ "$(date +%u)" = 1 ] || [ ! -f data/tw/chain.csv ]; then python tw/fetch_chain.py || echo "細產業分類更新失敗，沿用舊檔"; python tw/fetch_concept.py || echo "題材名單更新失敗，沿用舊檔"; fi
           python tw/build_tw.py
 
       - name: 美股
